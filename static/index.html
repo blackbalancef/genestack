@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeneStack - Gene-Disease Analysis</title>
+    <!-- Markdown parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+        }
+        
+        .form-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: transform 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .analysis-result {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        
+        .history-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        
+        .history-item {
+            border-bottom: 1px solid #e9ecef;
+            padding: 15px 0;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-meta {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .correlation-score {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .score-high { background: #28a745; }
+        .score-medium { background: #ffc107; color: #333; }
+        .score-low { background: #dc3545; }
+
+        /* Markdown styles */
+        .markdown-content {
+            font-family: inherit;
+            line-height: 1.6;
+        }
+
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            margin-top: 1em;
+            margin-bottom: 0.5em;
+            color: #2c3e50;
+        }
+
+        .markdown-content h1 {
+            font-size: 1.5em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 0.3em;
+        }
+
+        .markdown-content h2 {
+            font-size: 1.3em;
+            color: #34495e;
+        }
+
+        .markdown-content h3 {
+            font-size: 1.1em;
+            color: #7f8c8d;
+        }
+
+        .markdown-content p {
+            margin-bottom: 1em;
+        }
+
+        .markdown-content ul, .markdown-content ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+
+        .markdown-content li {
+            margin-bottom: 0.3em;
+        }
+
+        .markdown-content strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .markdown-content em {
+            font-style: italic;
+            color: #7f8c8d;
+        }
+
+        .markdown-content code {
+            background-color: #f8f9fa;
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .main-content, .history-section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 GeneStack</h1>
+            <p>AI-Powered Gene-Disease Correlation Analysis</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Analysis Form -->
+            <div class="form-section" id="analysisSection">
+                <h2>🔬 Gene-Disease Analysis</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="provider">LLM Provider:</label>
+                        <select id="provider">
+                            <option value="openai">OpenAI</option>
+                            <option value="anthropic">Anthropic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="model">Model:</label>
+                        <select id="model">
+                            <option value="">Loading models...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="apiKey">API Key:</label>
+                    <input type="password" id="apiKey" placeholder="Enter your API key">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="geneName">Gene Name:</label>
+                        <input type="text" id="geneName" placeholder="e.g., TP53">
+                    </div>
+                    <div class="form-group">
+                        <label for="diseaseName">Disease Name:</label>
+                        <input type="text" id="diseaseName" placeholder="e.g., lung cancer">
+                    </div>
+                </div>
+                <button class="btn" onclick="startAnalysis()">Analyze Correlation</button>
+                <div id="analysisStatus"></div>
+            </div>
+        </div>
+        
+        <!-- Analysis History -->
+        <div class="history-section" id="historySection" style="display: none;">
+            <h2>📊 Analysis History</h2>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        let availableModels = {};
+
+        // Load available models on page load
+        window.onload = function() {
+            loadModels();
+        };
+
+        async function loadModels() {
+            try {
+                const response = await fetch('/analysis/models');
+                const data = await response.json();
+                availableModels = data.providers;
+                
+                updateModelDropdown();
+                
+                // Set up provider change handler
+                document.getElementById('provider').addEventListener('change', updateModelDropdown);
+            } catch (error) {
+                console.error('Error loading models:', error);
+            }
+        }
+
+        function updateModelDropdown() {
+            const provider = document.getElementById('provider').value;
+            const modelSelect = document.getElementById('model');
+            
+            modelSelect.innerHTML = '';
+            
+            if (availableModels[provider]) {
+                availableModels[provider].forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model;
+                    option.textContent = model;
+                    modelSelect.appendChild(option);
+                });
+            }
+        }
+
+
+        async function startAnalysis() {
+            const provider = document.getElementById('provider').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const geneName = document.getElementById('geneName').value;
+            const diseaseName = document.getElementById('diseaseName').value;
+            const selectedModel = document.getElementById('model').value;
+            
+            if (!apiKey) {
+                showStatus('analysisStatus', 'Please enter your API key', 'error');
+                return;
+            }
+            
+            if (!geneName || !diseaseName) {
+                showStatus('analysisStatus', 'Please enter both gene and disease names', 'error');
+                return;
+            }
+            
+            showStatus('analysisStatus', 'Starting analysis...', 'loading');
+            
+            try {
+                const response = await fetch('/analysis/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        gene_name: geneName,
+                        disease_name: diseaseName,
+                        api_key: apiKey,
+                        llm_provider: provider,
+                        model: selectedModel
+                    })
+                });
+                
+                if (response.ok) {
+                    const analysis = await response.json();
+                    showStatus('analysisStatus', 'Analysis started! Monitoring progress...', 'success');
+                    monitorAnalysis(analysis.id);
+                    loadHistory(apiKey, provider);
+                } else {
+                    const error = await response.json();
+                    showStatus('analysisStatus', `Error: ${error.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('analysisStatus', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function monitorAnalysis(analysisId) {
+            const checkStatus = async () => {
+                try {
+                    const response = await fetch(`/analysis/${analysisId}`);
+                    const analysis = await response.json();
+                    
+                    if (analysis.status === 'completed') {
+                        showAnalysisResult(analysis);
+                        loadHistory();
+                    } else if (analysis.status === 'failed') {
+                        showStatus('analysisStatus', `Analysis failed: ${analysis.error_message}`, 'error');
+                    } else {
+                        // Still running, check again in 2 seconds
+                        setTimeout(checkStatus, 2000);
+                    }
+                } catch (error) {
+                    showStatus('analysisStatus', `Error monitoring analysis: ${error.message}`, 'error');
+                }
+            };
+            
+            checkStatus();
+        }
+
+        function showAnalysisResult(analysis) {
+            const statusDiv = document.getElementById('analysisStatus');
+            statusDiv.innerHTML = `
+                <div class="analysis-result">
+                    <h3>Analysis Complete!</h3>
+                    <p><strong>Gene:</strong> ${analysis.gene_name}</p>
+                    <p><strong>Disease:</strong> ${analysis.disease_name}</p>
+                    ${analysis.correlation_score ? `<p><strong>Correlation Score:</strong> <span class="correlation-score ${getScoreClass(analysis.correlation_score)}">${analysis.correlation_score.toFixed(3)}</span></p>` : ''}
+                    ${analysis.llm_analysis ? `<div><strong>Analysis:</strong><div class="markdown-content">${marked.parse(analysis.llm_analysis)}</div></div>` : ''}
+                </div>
+            `;
+        }
+
+        async function loadHistory(apiKey, provider) {
+            if (!apiKey || !provider) return;
+            
+            try {
+                const response = await fetch('/analysis/history', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        api_key: apiKey,
+                        llm_provider: provider,
+                        limit: 50,
+                        offset: 0
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    const historyList = document.getElementById('historyList');
+                    const historySection = document.getElementById('historySection');
+                    
+                    if (data.analyses.length === 0) {
+                        historyList.innerHTML = '<p>No analyses yet.</p>';
+                    } else {
+                        historyList.innerHTML = data.analyses.map(analysis => `
+                            <div class="history-item">
+                                <div class="history-meta">
+                                    ${new Date(analysis.created_at).toLocaleString()} - Status: ${analysis.status}
+                                </div>
+                                <div>
+                                    <strong>${analysis.gene_name}</strong> × <strong>${analysis.disease_name}</strong>
+                                    ${analysis.correlation_score ? `<span class="correlation-score ${getScoreClass(analysis.correlation_score)}">${analysis.correlation_score.toFixed(3)}</span>` : ''}
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    
+                    historySection.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        function getScoreClass(score) {
+            if (score >= 0.7) return 'score-high';
+            if (score >= 0.4) return 'score-medium';
+            return 'score-low';
+        }
+
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            
+            if (type === 'loading') {
+                element.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        ${message}
+                    </div>
+                `;
+            } else {
+                element.innerHTML = `<div class="${type}">${message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
